@@ -165,6 +165,7 @@ details p{color:var(--muted);font-size:12px;margin:8px 0}
       <div class="steps" id="steps"></div>
       <div class="chips" id="chips"></div>
       <p class="hint" data-i18n="hint"></p>
+      <p class="hint" data-i18n="privacy"></p>
       <details>
         <summary data-i18n="bulk"></summary>
         <p data-i18n="bulkHelp"></p>
@@ -205,6 +206,17 @@ const SANS = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans G
 const MONO = "'SF Mono', Menlo, Consolas, 'PingFang SC', 'Microsoft YaHei', monospace";
 const STORE = 'flowform.v1';
 
+/* ---------- 匿名统计（GoatCounter，无 cookie，不记录流程图内容） ---------- */
+const GOATCOUNTER_CODE = 'flowform-icesnowsun'; // 例如 'flowform' → https://flowform.goatcounter.com
+if (/^[a-z0-9-]+$/.test(GOATCOUNTER_CODE)) {
+  const gc = document.createElement('script');
+  gc.async = true; gc.src = 'https://gc.zgo.at/count.js';
+  gc.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
+  document.head.appendChild(gc);
+}
+// 只上报动作名称（如 export-png、template-consort），从不上报用户输入的文字
+const track = (name, title) => { try { window.goatcounter?.count?.({ path: name, title: title || name, event: true }); } catch (e) {} };
+
 const TYPE_META = {
   start:    { color: '#16a34a' },
   process:  { color: '#2563eb' },
@@ -232,7 +244,7 @@ const I18N = {
     untitled: '(untitled)', yes: 'Yes', empty: 'No steps yet<br>Click “+ Process” on the left to begin',
     needOther: 'Add another step first', bulkEmpty: 'Type some steps first, one per line', bulkDone: n => `Added ${n} steps`,
     svgDone: 'SVG exported', pngDone: 'High‑res PNG exported (3×)', pngFail: 'Export failed — try SVG instead',
-    copied: 'Share link copied', copyPrompt: 'Copy this link:', confirmTpl: 'Loading a template replaces the current chart. Continue?',
+    privacy: 'Privacy: your diagram stays in this browser. The site only collects anonymous, cookie-free visit and feature counts (GoatCounter).', copied: 'Share link copied', copyPrompt: 'Copy this link:', confirmTpl: 'Loading a template replaces the current chart. Continue?',
     th_fresh: 'Fresh', th_midnight: 'Midnight', th_morandi: 'Morandi', th_mono: 'Mono', th_sunset: 'Sunset', th_ocean: 'Ocean', th_blueprint: 'Blueprint', th_candy: 'Candy', th_journal: 'Journal', th_clinical: 'Clinical',
   },
   zh: {
@@ -250,7 +262,7 @@ const I18N = {
     untitled: '（未命名）', yes: '是', empty: '还没有步骤<br>在左侧点击“+ 步骤”开始',
     needOther: '请先添加其他步骤', bulkEmpty: '请先输入步骤，每行一个', bulkDone: n => `已添加 ${n} 个步骤`,
     svgDone: '已导出 SVG', pngDone: '已导出高清 PNG（3×）', pngFail: '导出失败，请改用 SVG',
-    copied: '分享链接已复制', copyPrompt: '复制下面的链接：', confirmTpl: '载入模板会替换当前流程图，确定吗？',
+    privacy: '隐私：流程图内容只保存在你的浏览器中。本站仅通过 GoatCounter 统计匿名、无 cookie 的访问量和功能使用次数。', copied: '分享链接已复制', copyPrompt: '复制下面的链接：', confirmTpl: '载入模板会替换当前流程图，确定吗？',
     th_fresh: '清新', th_midnight: '午夜', th_morandi: '莫兰迪', th_mono: '极简', th_sunset: '日落', th_ocean: '海洋', th_blueprint: '蓝图', th_candy: '糖果', th_journal: '期刊', th_clinical: '临床黑白',
   },
 };
@@ -924,7 +936,7 @@ function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-$('#exSvg').onclick = () => { if (!current) return; download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + current.svg], { type: 'image/svg+xml' }), fileBase() + '.svg'); toast(t('svgDone')); };
+$('#exSvg').onclick = () => { if (!current) return; download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + current.svg], { type: 'image/svg+xml' }), fileBase() + '.svg'); toast(t('svgDone')); track('export-svg', 'Export SVG'); };
 $('#exPng').onclick = () => {
   if (!current) return;
   const k = 3, img = new Image(), { W, H, svg } = current;
@@ -932,14 +944,14 @@ $('#exPng').onclick = () => {
   img.onload = () => {
     const c = document.createElement('canvas'); c.width = W * k; c.height = H * k;
     c.getContext('2d').drawImage(img, 0, 0, W * k, H * k); URL.revokeObjectURL(url);
-    c.toBlob(b => { download(b, fileBase() + '.png'); toast(t('pngDone')); }, 'image/png');
+    c.toBlob(b => { download(b, fileBase() + '.png'); toast(t('pngDone')); track('export-png', 'Export PNG'); }, 'image/png');
   };
   img.onerror = () => toast(t('pngFail'));
   img.src = url;
 };
 $('#share').onclick = async () => {
   const link = location.href.split('#')[0] + '#d=' + b64e(JSON.stringify(state));
-  try { await navigator.clipboard.writeText(link); toast(t('copied')); }
+  try { await navigator.clipboard.writeText(link); toast(t('copied')); track('share-link', 'Copy share link'); }
   catch (e) { prompt(t('copyPrompt'), link); }
 };
 let tt;
@@ -1078,7 +1090,7 @@ $('#bulkAdd').onclick = () => {
     addNode(type, l, prev?.type === 'decision' ? t('yes') : '');
   });
   $('#bulk').value = '';
-  renderSteps(); schedule(); toast(t('bulkDone', lines.length));
+  renderSteps(); schedule(); toast(t('bulkDone', lines.length)); track('bulk-add', 'Bulk add');
 };
 $('#lang').onclick = () => {
   lang = lang === 'zh' ? 'en' : 'zh';
@@ -1100,7 +1112,7 @@ $('#themes').onclick = e => { const b = e.target.closest('.sw'); if (!b) return;
 $('#tpl').onchange = e => {
   const k = e.target.value; e.target.value = ''; if (!k) return;
   if (state.nodes.length > 1 && !confirm(t('confirmTpl'))) return;
-  state = TEMPLATES[k](); fitMode = true; syncSettings(); renderSteps(); render();
+  state = TEMPLATES[k](); track('template-' + k, 'Template: ' + k); fitMode = true; syncSettings(); renderSteps(); render();
 };
 
 /* ---------- 启动 ---------- */

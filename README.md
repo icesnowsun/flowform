@@ -19,7 +19,8 @@ Write each step, pick a shape, choose what it connects to. FlowForm lays it out 
 - **Export** 3× PNG or vector SVG (drop straight into slides, Figma, docs)
 - **Share link** – the whole chart is encoded in the URL
 - **中文 / English** UI toggle
-- Autosaves in your browser · works offline · nothing is uploaded
+- Autosaves in your browser · diagram content never leaves your browser
+- Anonymous, cookie-free usage counts via [GoatCounter](https://www.goatcounter.com) (page views and feature use such as exports/templates — never diagram text)
 
 ## How to use
 
@@ -56,6 +57,7 @@ Everything lives in `index.html`. To add a theme, copy an entry in the `THEMES` 
 - 模板包括 STROBE、CONSORT、PRISMA 2020、STARD 等研究流程图（示例数字仅供演示）
 - 10 套主题、纵向 / 横向、曲线 / 直角，导出 3× PNG 或 SVG
 - 右上角“中 / EN”切换界面语言
+- 隐私：流程图内容只保存在本地浏览器；网站仅用 GoatCounter 做匿名、无 cookie 的访问与功能使用统计
 
 ## License
 
